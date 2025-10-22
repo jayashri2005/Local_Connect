@@ -1,0 +1,11 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<h1>All Reviews</h1>
+<ul>
+  {% for review in page_obj %}
+    <li><a href="{% url 'reviews:review_detail' review.id %}">{{ review.title }} — {{ review.rating }}/5</a> by {{ review.customer.username }}</li>
+  {% empty %}
+    <li>No reviews yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

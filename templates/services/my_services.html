@@ -1,0 +1,12 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<h1>My Services</h1>
+<ul>
+  {% for ps in provider_services %}
+    <li>{{ ps.service.name }} — {{ ps.custom_price }}</li>
+  {% empty %}
+    <li>You have not added any services yet.</li>
+  {% endfor %}
+</ul>
+<a href="{% url 'services:add_provider_service' %}">Add Service</a>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<h1>Edit Service</h1>
+<form method="post">{% csrf_token %}
+  <label>Name: <input name="name" value="{{ service.name }}"></label><br>
+  <label>Description:<br><textarea name="description">{{ service.description }}</textarea></label><br>
+  <label>Category:
+    <select name="category">
+      {% for c in categories %}
+        <option value="{{ c.id }}" {% if service.category and service.category.id == c.id %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </label><br>
+  <label>Base Price: <input name="base_price" value="{{ service.base_price }}"></label><br>
+  <button type="submit">Save</button>
+</form>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Order Details{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row">
+    <div class="col-md-8">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h4>Order {{ order.order_id }}</h4>
+          <p><strong>Customer:</strong> {{ order.customer.username }}</p>
+          <p><strong>Provider:</strong> {{ order.provider.business_name }}</p>
+          <p><strong>Status:</strong> {{ order.status }}</p>
+          <p><strong>Total:</strong> {{ order.total_amount }}</p>
+
+          <h5>Items</h5>
+          <ul>
+            {% for item in order.items.all %}
+              <li>{{ item.name }} x{{ item.quantity }} — {{ item.total_price }}</li>
+            {% empty %}
+              <li>No items</li>
+            {% endfor %}
+          </ul>
+
+          {% if user.is_authenticated and user == order.provider.user %}
+          <form method="post" action="{% url 'bookings:assign_delivery' order.id %}">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">Assign delivery (username)</label>
+              <input name="delivery_username" class="form-control" />
+            </div>
+            <button class="btn btn-outline-primary">Assign</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

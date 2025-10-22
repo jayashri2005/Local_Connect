@@ -1,0 +1,9 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<h1>Edit Booking</h1>
+<form method="post">{% csrf_token %}
+  <label>Date: <input type="date" name="booking_date" value="{{ booking.booking_date }}"></label><br>
+  <label>Time: <input type="time" name="booking_time" value="{{ booking.booking_time }}"></label><br>
+  <button type="submit">Save</button>
+</form>
+{% endblock %}

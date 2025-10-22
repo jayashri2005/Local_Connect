@@ -1,0 +1,46 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Service Categories</h1>
+    <a class="btn btn-outline-primary" href="{% url 'services:service_list' %}">All services</a>
+  </div>
+
+  {% if categories %}
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+      {% for category in categories %}
+        <div class="col">
+          <div class="card h-100 shadow-sm">
+            {% if category.image %}
+              <img src="{{ category.image.url }}" class="card-img-top" alt="{{ category.name }}">
+            {% else %}
+              <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height:140px;">
+                {% if category.icon %}
+                  <i class="fa {{ category.icon }} fa-3x text-primary"></i>
+                {% else %}
+                  <i class="fa fa-folder fa-3x text-secondary"></i>
+                {% endif %}
+              </div>
+            {% endif %}
+            <div class="card-body d-flex flex-column">
+              <h5 class="card-title mb-1">{{ category.name }}</h5>
+              {% if category.description %}
+                <p class="card-text text-muted small">{{ category.description|truncatechars:120 }}</p>
+              {% endif %}
+              <p class="mt-auto mb-2 small text-muted">
+                {{ category.services.count }} service{{ category.services.count|pluralize }} available
+              </p>
+              <div class="d-flex gap-2">
+                <a href="{% url 'services:service_list_by_category' category.id %}" class="btn btn-sm btn-primary">View services</a>
+                <a href="{% url 'services:service_list_by_category' category.id %}?book=true" class="btn btn-sm btn-outline-success">Find & Book</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-info">No categories found.</div>
+  {% endif %}
+</div>
+{% endblock %}

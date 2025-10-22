@@ -1,0 +1,17 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<h1>Add Provider Service</h1>
+<form method="post">
+  {% csrf_token %}
+  <label>Service:
+    <select name="service">
+      {% for s in services %}
+        <option value="{{ s.id }}">{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </label><br>
+  <label>Custom Price: <input name="custom_price"></label><br>
+  <label>Custom Description:<br><textarea name="custom_description"></textarea></label><br>
+  <button type="submit">Add</button>
+</form>
+{% endblock %}

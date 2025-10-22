@@ -1,0 +1,6 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<h1>Booking {{ booking.booking_id }}</h1>
+<p>Service: {{ booking.service_name }}</p>
+<p>Date: {{ booking.booking_date }} {{ booking.booking_time }}</p>
+{% endblock %}

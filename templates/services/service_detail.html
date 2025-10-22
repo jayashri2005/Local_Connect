@@ -1,0 +1,233 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<div class="container py-4">
+  <div class="row">
+    <div class="col-lg-8">
+      <h1 class="h3">{{ service.name }}</h1>
+      <p class="text-muted">{{ service.description }}</p>
+
+      <h4 class="mt-4">Available Providers</h4>
+      {% if provider_services %}
+        <div class="list-group" id="provider-list">
+          {% for ps in provider_services %}
+            <div class="list-group-item d-flex align-items-center justify-content-between provider-item" data-ps-id="{{ ps.id }}">
+              <div>
+                <strong>{{ ps.provider.business_name }}</strong>
+                <div class="small text-muted">{{ ps.provider.town }}, {{ ps.provider.state }}</div>
+                <div class="mt-1">Price: <span class="fw-bold">{{ ps.final_price }}</span></div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <a class="btn btn-sm btn-outline-secondary view-provider-btn" href="#" data-ps-id="{{ ps.id }}" data-ps-href="{% url 'services:provider_service_detail' ps.provider.id ps.id %}">View</a>
+                {% comment %} Provider accounts should not book: show disabled button with tooltip {% endcomment %}
+                {% if user.is_authenticated and user.serviceprovider %}
+                  <button class="btn btn-sm btn-primary book-ps-btn" data-ps-id="{{ ps.id }}" disabled title="Providers cannot book using provider accounts">Book</button>
+                {% else %}
+                  <button class="btn btn-sm btn-primary book-ps-btn" data-ps-id="{{ ps.id }}">Book</button>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="alert alert-info">No providers available for this service.</div>
+      {% endif %}
+
+      {% if unavailable_providers %}
+        <h4 class="mt-4">Other Providers (currently unavailable)</h4>
+        <div class="list-group">
+          {% for ups in unavailable_providers %}
+            <div class="list-group-item d-flex align-items-center justify-content-between">
+              <div>
+                <strong>{{ ups.provider.business_name }}</strong>
+                <div class="small text-muted">Currently unavailable</div>
+              </div>
+              <div>
+                <a class="btn btn-sm btn-outline-secondary" href="{% url 'services:provider_service_detail' ups.provider.id ups.id %}">View</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="col-lg-4">
+      <div class="card sticky-top" style="top:84px;" data-is-provider="{% if user.is_authenticated and user.serviceprovider %}1{% else %}0{% endif %}">
+        <div class="card-body">
+          <h5 class="card-title">Quick actions</h5>
+          <p class="card-text small text-muted">Select a provider from the list and click Book to start a booking.</p>
+          <button id="main-book-btn" class="btn btn-lg btn-primary w-100" type="button" style="display:block;" data-bs-toggle="modal" data-bs-target="#quickBookModal" data-ps-id="" data-provider-name="">Book Now</button>
+          <noscript>
+            <a href="{% url 'services:service_list' %}" class="btn btn-primary w-100 mt-2">Book Now</a>
+          </noscript>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Quick Book Modal (single modal used for all providers) -->
+<div class="modal fade" id="quickBookModal" tabindex="-1" aria-labelledby="quickBookModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+  <form id="quickBookForm" method="post" action="">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title" id="quickBookModalLabel">Quick Book - <span id="modal-provider-name">Select provider</span></h5>
+          <div class="small text-muted ms-3" id="modal-provider-price"></div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="provider_service_id" id="modal-ps-id" value="" />
+          <div class="mb-3">
+            <label class="form-label">Booking Date</label>
+            <input type="date" name="booking_date" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Booking Time</label>
+            <input type="time" name="booking_time" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Duration (hours)</label>
+            <input type="number" name="duration_hours" value="1" min="1" class="form-control" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" name="customer_phone" id="modal-customer-phone" class="form-control" value="{{ user.userprofile.phone_number|default_if_none:'' }}" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Service Address</label>
+            <textarea name="service_address" id="modal-service-address" class="form-control" rows="2" required>{{ user.userprofile.address|default_if_none:'' }}</textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Special Instructions (Optional)</label>
+            <textarea name="special_instructions" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+        <div id="no-provider-msg" class="alert alert-warning d-none mx-3">
+          No providers available for this service. You cannot book right now.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" id="confirm-booking-btn" class="btn btn-primary" {% if not provider_services %}disabled{% endif %}>Confirm Booking</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+  <script>
+    // Improved booking modal behavior: always open modal, but disable confirm when no provider.
+    (function(){
+      var mainCard = document.querySelector('.card.sticky-top');
+      var isProvider = mainCard && mainCard.dataset && mainCard.dataset.isProvider === '1';
+      var mainBtn = document.getElementById('main-book-btn');
+      var mobileBtn = document.getElementById('mobile-book-btn');
+      var providerList = document.getElementById('provider-list');
+      var quickBookForm = document.getElementById('quickBookForm');
+      var modalPsInput = document.getElementById('modal-ps-id');
+      var confirmBtn = document.getElementById('confirm-booking-btn');
+      var noProviderMsg = document.getElementById('no-provider-msg');
+      var modalProviderName = document.getElementById('modal-provider-name');
+
+      function disableCTAs() {
+        if (mainBtn) { mainBtn.classList.add('disabled'); mainBtn.setAttribute('title','Providers cannot book using provider accounts'); }
+        if (mobileBtn) { mobileBtn.classList.add('disabled'); mobileBtn.setAttribute('title','Providers cannot book using provider accounts'); }
+      }
+
+      if (isProvider) {
+        disableCTAs();
+        return;
+      }
+
+      // Attach click handlers for per-provider Book buttons
+      if (providerList) {
+        providerList.addEventListener('click', function(e){
+          var target = e.target;
+          // Book button clicked
+          if (target.classList.contains('book-ps-btn')) {
+            var psid = target.dataset.psId;
+            var providerItem = document.querySelector('.provider-item[data-ps-id="'+psid+'"]');
+            var providerName = providerItem ? (providerItem.querySelector('strong') ? providerItem.querySelector('strong').innerText : '') : '';
+            mainBtn.dataset.psId = psid;
+            mainBtn.dataset.providerName = providerName;
+            mobileBtn.dataset.psId = psid;
+            mobileBtn.dataset.providerName = providerName;
+          }
+
+          // View provider button - update selection and main CTA
+          if (target.classList.contains('view-provider-btn')) {
+            e.preventDefault();
+            var psid = target.dataset.psId;
+            // mark selection
+            document.querySelectorAll('.provider-item').forEach(function(it){ it.classList.remove('provider-selected'); });
+            var selected = document.querySelector('.provider-item[data-ps-id="'+psid+'"]');
+            if (selected) selected.classList.add('provider-selected');
+            // pulse main CTA
+            if (mainBtn) {
+              mainBtn.classList.add('btn-announce');
+              setTimeout(function(){ mainBtn.classList.remove('btn-announce'); }, 700);
+            }
+          }
+        });
+      }
+
+      // Handle modal population when it's about to be shown
+      var quickBookModal = document.getElementById('quickBookModal');
+      if (quickBookModal) {
+        quickBookModal.addEventListener('show.bs.modal', function (event) {
+          var button = event.relatedTarget; // Button that triggered the modal
+          var psid = button ? button.dataset.psId : null;
+          var providerName = button ? button.dataset.providerName : null;
+
+          // If no specific provider button was clicked, try to get the first available provider
+          if (!psid) {
+            var firstProviderItem = document.querySelector('.provider-item');
+            if (firstProviderItem) {
+              psid = firstProviderItem.dataset.psId;
+              providerName = firstProviderItem.querySelector('strong').innerText;
+            }
+          }
+
+          if (modalPsInput) modalPsInput.value = psid || '';
+          if (quickBookForm) quickBookForm.action = psid ? '/bookings/create/' + psid + '/' : '';
+
+          if (psid) {
+            if (confirmBtn) confirmBtn.disabled = false;
+            if (noProviderMsg) noProviderMsg.classList.add('d-none');
+            if (modalProviderName) modalProviderName.innerText = providerName || 'Selected provider';
+          } else {
+            if (confirmBtn) confirmBtn.disabled = true;
+            if (noProviderMsg) noProviderMsg.classList.remove('d-none');
+            if (modalProviderName) modalProviderName.innerText = 'No provider available';
+          }
+        });
+      }
+
+      // Initial state: if there is at least one provider, enable confirm button; else disable
+      (function initState(){
+        var anyProvider = document.querySelector('.provider-item') !== null;
+        if (!anyProvider) {
+          if (confirmBtn) confirmBtn.disabled = true;
+          if (noProviderMsg) noProviderMsg.classList.remove('d-none');
+          if (modalProviderName) modalProviderName.innerText = 'No provider available';
+        } else {
+          if (confirmBtn) confirmBtn.disabled = false;
+          if (noProviderMsg) noProviderMsg.classList.add('d-none');
+        }
+      })();
+
+    })();
+  </script>
+{% endblock %}
+
+  <!-- Mobile sticky CTA (visible on small screens) -->
+  <div class="d-lg-none position-fixed bottom-0 start-0 end-0 bg-white border-top py-2 shadow-lg" style="z-index:1050;">
+    <div class="container d-flex">
+      <button id="mobile-book-btn" class="btn btn-primary flex-fill" type="button" data-ps-id="" data-provider-name="">Book Now</button>
+      <noscript>
+        <a href="{% url 'services:service_list' %}" class="btn btn-primary flex-fill">Book Now</a>
+      </noscript>
+    </div>
+  </div>
+{% endblock %}

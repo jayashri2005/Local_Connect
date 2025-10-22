@@ -1,0 +1,66 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Provider Profile{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 offset-lg-2">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-4">
+                        <img src="{{ provider.profile_picture.url }}" alt="Profile Picture" class="rounded-circle me-3" style="width: 90px; height: 90px; object-fit: cover;">
+                        <div>
+                            <h3 class="mb-0">{{ provider.business_name }}</h3>
+                            <p class="text-muted mb-0">{{ provider.user.username }}</p>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Description:</div>
+                        <div class="col-md-8">{{ provider.description|default:"No description provided." }}</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Contact Email:</div>
+                        <div class="col-md-8">{{ provider.contact_email|default:provider.user.email }}</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Phone Number:</div>
+                        <div class="col-md-8">{{ provider.phone_number|default:"N/A" }}</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Address:</div>
+                        <div class="col-md-8">{{ provider.address|default:"N/A" }}</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Availability Status:</div>
+                        <div class="col-md-8">
+                            <span class="badge {% if provider.availability_status %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ provider.availability_status|yesno:"Available,Not Available" }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-4 fw-bold">Rating:</div>
+                        <div class="col-md-8">
+                            {% if provider.rating %}
+                                {{ provider.rating|floatformat:1 }} ({{ provider.total_reviews }} reviews)
+                            {% else %}
+                                No ratings yet
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mt-4 text-end">
+                        <a href="{% url 'users:edit_provider_profile' %}" class="btn btn-primary">
+                            <i class="fas fa-edit me-2"></i>Edit Provider Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

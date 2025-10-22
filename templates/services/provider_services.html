@@ -1,0 +1,23 @@
+{% extends 'base/base.html' %}
+{% block content %}
+<h1>Services by {{ provider.business_name }}</h1>
+<ul>
+  {% for ps in provider_services %}
+    <li class="mb-2">
+      <strong>{{ ps.service.name }}</strong> — {{ ps.final_price }}
+      <div class="mt-1">
+        <a class="btn btn-sm btn-outline-primary me-2" href="{% url 'services:provider_service_detail' provider.id ps.id %}">View</a>
+        {% if user.is_authenticated and user.serviceprovider %}
+          <button class="btn btn-sm btn-primary me-2" disabled title="Providers cannot book using provider accounts">Book</button>
+          <button class="btn btn-sm btn-warning" disabled title="Providers cannot order using provider accounts">Order</button>
+        {% else %}
+          <a class="btn btn-sm btn-primary me-2" href="{% url 'bookings:create_booking' ps.id %}">Book</a>
+          <a class="btn btn-sm btn-warning" href="{% url 'bookings:create_order' ps.id %}">Order</a>
+        {% endif %}
+      </div>
+    </li>
+  {% empty %}
+    <li>No services found.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h1 class="mb-4">My Profile</h1>
+    
+    <div class="card">
+        <div class="card-body">
+            <div class="row g-4 align-items-center">
+                <div class="col-md-3 text-center">
+                    {% if profile.profile_picture %}
+                        <img src="{{ profile.profile_picture.url }}" alt="Profile Picture" class="img-fluid rounded-circle mb-3" style="width: 200px; height: 200px; object-fit: cover;">
+                    {% else %}
+                        <img src="/static/images/default-avatar.png" alt="Default Profile Picture" class="img-fluid rounded-circle mb-3" style="width: 200px; height: 200px; object-fit: cover;">
+                    {% endif %}
+                </div>
+                <div class="col-md-9">
+                    <h3>{{ user.get_full_name|default:user.username }}</h3>
+                    <p><strong>Email:</strong> {{ user.email }}</p>
+                    <p><strong>Phone:</strong> {{ profile.phone_number|default:"Not provided" }}</p>
+                    <p><strong>Address:</strong> {{ profile.address|default:"Not provided" }}</p>
+                    <p><strong>Member since:</strong> {{ user.date_joined|date:"F j, Y" }}</p>
+                    <div class="mt-4 d-flex flex-wrap gap-2">
+                        <a href="{% url 'users:edit_profile' %}" class="btn btn-primary">Edit Profile</a>
+                        <a href="{% url 'users:change_password' %}" class="btn btn-secondary">Change Password</a>
+                        {% if not user.serviceprovider %}
+                            <a href="{% url 'users:become_provider' %}" class="btn btn-success">Become a Provider</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
